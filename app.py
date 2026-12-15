@@ -72,7 +72,10 @@ def catalog():
     else:
         for c in concepts: c["category_name"]=dict((s,n) for n,s in CATEGORIES).get(c["category"],c["category"])
     for concept in concepts:
-        concept["image"]=DEMO_DATA.get(concept["category"],DEMO_DATA["restaurantes"])["hero"]
+        category_data=DEMO_DATA.get(concept["category"],DEMO_DATA["restaurantes"])
+        image_pool=[category_data["hero"]]+[item["image"] for item in category_data["features"]]
+        style_index=STYLES.index(concept["style"]) if concept["style"] in STYLES else 0
+        concept["image"]=image_pool[style_index % len(image_pool)]
     return render_template("catalog.html",categories=CATEGORIES,styles=STYLES,concepts=concepts)
 @app.route("/servicios")
 def services(): return render_template("services.html")
