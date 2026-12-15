@@ -71,3 +71,55 @@
 .category-style-note{text-align:center;color:var(--muted);font-size:8px;letter-spacing:.17em;margin-top:35px}
 @media(max-width:700px){.category-style-grid{grid-template-columns:1fr}.category-style-visual{height:240px}.category-style-info{align-items:start;flex-direction:column}.category-style-info p{max-width:none}}
 @media(prefers-reduced-motion:reduce){.category-style-card,.category-style-visual img{transition:none!important}.category-style-card:hover{transform:none}}
+
+
+/* DORÉ — identidad visual propia por estilo, siempre dentro de su categoría */
+.category-style-visual{isolation:isolate}
+.category-style-visual img{z-index:0}
+.category-style-shade{z-index:1}
+.category-style-visual>b,.category-style-visual>small,.category-style-number{z-index:2}
+.category-style-signature{position:absolute;right:18px;top:17px;z-index:2;font:italic 18px 'Playfair Display',serif;color:#fff9;letter-spacing:.04em}
+.style-card-noir .category-style-visual img{filter:grayscale(1) brightness(.42) contrast(1.2)}
+.style-card-aura .category-style-visual img{filter:saturate(1.35) brightness(.58)}
+.style-card-studio .category-style-visual img{filter:brightness(.7) saturate(.65)}
+.style-card-bold .category-style-visual img{filter:contrast(1.3) saturate(1.2)}
+.style-card-luxe .category-style-visual img{filter:sepia(.2) brightness(.55) saturate(.85)}
+.style-card-nova .category-style-visual img{filter:hue-rotate(18deg) saturate(1.4) brightness(.55)}
+.style-card-terra .category-style-visual img{filter:sepia(.35) saturate(.9) brightness(.62)}
+.style-card-mono .category-style-visual img{filter:grayscale(1) contrast(1.15) brightness(.58)}
+.style-card-pulse .category-style-visual img{filter:saturate(1.6) contrast(1.1) brightness(.58)}
+.style-card-classic .category-style-visual img{filter:sepia(.12) brightness(.65)}
+.style-card-noir .category-style-shade{background:linear-gradient(145deg,#05050566,#000e)}
+.style-card-aura .category-style-shade{background:linear-gradient(135deg,#7868c455,#17122bcc)}
+.style-card-studio .category-style-shade{background:linear-gradient(145deg,#c8d4d455,#17202bcc)}
+.style-card-bold .category-style-shade{background:linear-gradient(135deg,#c84d3655,#170b0bcc)}
+.style-card-luxe .category-style-shade{background:linear-gradient(145deg,#d6ad5b44,#100d0be8)}
+.style-card-nova .category-style-shade{background:linear-gradient(135deg,#5a55ff66,#090c22dd)}
+.style-card-terra .category-style-shade{background:linear-gradient(145deg,#a9784b55,#24180fdd)}
+.style-card-mono .category-style-shade{background:linear-gradient(135deg,#77777755,#090909e8)}
+.style-card-pulse .category-style-shade{background:linear-gradient(135deg,#e34b6b55,#150914e8)}
+.style-card-classic .category-style-shade{background:linear-gradient(145deg,#b9a27a44,#19160fe8)}
+.demo-style-description{display:block;max-width:540px;margin-top:12px;color:#888;font-size:11px;line-height:1.7}
+.demo-noir{background:#101010;color:#f2eee8}
+.demo-noir .real-demo-hero{background:linear-gradient(120deg,#181818 0%,#101010 65%,#242424 100%)}
+.demo-noir .real-demo-copy>p,.demo-noir .demo-intro p{color:#b9b5ae}
+.demo-aura{background:#f1eff8;color:#282238}
+.demo-aura .real-demo-hero{background:radial-gradient(ellipse at 80% 20%,#b9a9ed88,transparent 55%),linear-gradient(120deg,#fff,#eeebf8)}
+.demo-studio{background:#f5f6f7;color:#20242b}
+.demo-studio .real-demo-hero{background:linear-gradient(120deg,#fff,#edf0f3)}
+.demo-bold{background:#f4eee8;color:#241b18}
+.demo-bold .real-demo-hero{background:linear-gradient(120deg,#f7e4d9,#f4eee8 65%,#e6c4b3)}
+.demo-luxe{background:#eee9df;color:#211d17}
+.demo-luxe .real-demo-hero{background:linear-gradient(120deg,#f8f4eb,#e9dfcc)}
+.demo-nova{background:#10142a;color:#f4f5ff}
+.demo-nova .real-demo-hero{background:radial-gradient(ellipse at 80% 25%,#5554a855,transparent 55%),linear-gradient(120deg,#151b3b,#10142a)}
+.demo-nova .real-demo-copy>p,.demo-nova .demo-intro p{color:#c2c5df}
+.demo-terra{background:#eee6d9;color:#2b241d}
+.demo-terra .real-demo-hero{background:linear-gradient(120deg,#f7efe2,#e8dcc9)}
+.demo-mono{background:#ededed;color:#171717}
+.demo-mono .real-demo-hero{background:linear-gradient(120deg,#fff,#e8e8e8)}
+.demo-pulse{background:#1c1019;color:#fff1f5}
+.demo-pulse .real-demo-hero{background:radial-gradient(ellipse at 75% 25%,#b7356755,transparent 55%),linear-gradient(120deg,#321426,#1c1019)}
+.demo-pulse .real-demo-copy>p,.demo-pulse .demo-intro p{color:#d6bdc8}
+.demo-classic{background:#f2eee5;color:#29251f}
+.demo-classic .real-demo-hero{background:linear-gradient(120deg,#faf7f0,#e9e0d1)}
