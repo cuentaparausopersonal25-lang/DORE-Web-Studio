@@ -63,7 +63,7 @@ def admin_required(fn):
     return wrapper
 @app.route("/")
 def home():
-    return render_template("index.html",categories=CATEGORIES,wheel_styles=WHEEL_STYLES,wheel_images=WHEEL_IMAGES,styles=STYLES,style_descriptions=DESCRIPTIONS,style_images=WHEEL_IMAGES)
+    return render_template("index.html",categories=CATEGORIES,wheel_styles=WHEEL_STYLES,wheel_images=WHEEL_IMAGES)
 @app.route("/catalogo")
 def catalog():
     con=db(); rows=con.execute("SELECT * FROM concepts WHERE active=1 ORDER BY id DESC").fetchall(); con.close()
@@ -80,6 +80,11 @@ def contact(): return render_template("contact.html")
 def wheel(): return render_template("wheel.html",categories=CATEGORIES,wheel_styles=WHEEL_STYLES,wheel_images=WHEEL_IMAGES)
 @app.route("/personalizador")
 def configurator(): return render_template("configurator.html",categories=CATEGORIES,styles=STYLES)
+@app.route("/categoria/<category>")
+def category_styles(category):
+    category_map=dict((slug,name) for name,slug in CATEGORIES)
+    if category not in category_map: abort(404)
+    return render_template("category_styles.html",category=category,category_name=category_map[category],styles=STYLES,style_descriptions=DESCRIPTIONS,style_images=WHEEL_IMAGES)
 @app.route("/demo/<category>/<style>")
 def demo(category,style):
     if category not in [s for _,s in CATEGORIES] or style not in [s.lower() for s in STYLES]: abort(404)
