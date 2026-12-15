@@ -166,3 +166,21 @@
 .style-transition.active{opacity:1;clip-path:circle(150vmax at var(--style-origin,50% 50%))}
 .style-transition.leaving{opacity:0;transition:opacity .18s ease}
 @media(prefers-reduced-motion:reduce){.category-style-card,.category-style-card *,.style-transition{transition:none!important}.category-style-card:hover{transform:none!important}}
+
+
+/* FIX móvil: separar físicamente las diez tarjetas de la rueda */
+@media(max-width:620px){
+ .wheel-home-stage{height:300px!important;perspective:900px!important;overflow:hidden!important}
+ .wheel-home-stage .wheel{width:118px!important;height:172px!important;--wheel-scale:1!important;transform-origin:center center}
+ .wheel-home-stage .wheel-item{width:118px!important;inset:0!important;transform:rotateY(calc(var(--i)*36deg)) translateZ(202px)!important;padding:10px!important}
+ .wheel-home-stage .wheel-item img{width:100%;height:100%;object-fit:cover}
+ .wheel-home-stage .wheel-item b{font-size:12px!important;line-height:1.2;max-width:96px}
+ .wheel-home-stage .wheel-item small{font-size:6px!important;letter-spacing:.1em;margin-top:8px}
+ .wheel-home-stage .wheel-number{top:10px;left:10px;font-size:8px}
+}
+@media(max-width:380px){
+ .wheel-home-stage{height:278px!important;perspective:820px!important}
+ .wheel-home-stage .wheel{width:106px!important;height:155px!important}
+ .wheel-home-stage .wheel-item{width:106px!important;transform:rotateY(calc(var(--i)*36deg)) translateZ(180px)!important;padding:8px!important}
+ .wheel-home-stage .wheel-item b{font-size:11px!important;max-width:88px}
+}
