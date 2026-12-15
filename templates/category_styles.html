@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}{{ category_name }} — Elegí tu estilo | DORÉ{% endblock %}
+{% block content %}
+<section class="page-hero category-style-hero">
+  <span class="eyebrow">DORÉ / COLECCIÓN {{ category_name|upper }}</span>
+  <h1>Una categoría.<br><em>Diez formas de destacar.</em></h1>
+  <p>Explorá los diez estilos creados para {{ category_name|lower }}. Elegí el concepto que mejor represente la identidad que querés construir.</p>
+  <a class="text-link" href="/#explorar">← Volver a categorías</a>
+</section>
+<section class="section category-style-section">
+  <div class="category-style-grid">
+  {% for style in styles %}
+    <article class="category-style-card">
+      <a class="category-style-visual style-visual-{{ style|lower }}" href="/demo/{{ category }}/{{ style|lower }}" aria-label="Ver {{ style }} para {{ category_name }}">
+        <img src="{{ style_images[loop.index0] }}" alt="Inspiración {{ style }} para {{ category_name }}" loading="lazy">
+        <span class="category-style-shade"></span>
+        <span class="category-style-number">{{ '%02d'|format(loop.index) }} / 10</span>
+        <b>{{ style[0] }}.</b>
+        <small>VER CONCEPTO ↗</small>
+      </a>
+      <div class="category-style-info"><div><span>ESTILO {{ '%02d'|format(loop.index) }}</span><h2>{{ style }}</h2></div><p>{{ style_descriptions[style] }}</p></div>
+      <a class="category-style-link" href="/demo/{{ category }}/{{ style|lower }}">Explorar {{ style }} para {{ category_name }} <span>↗</span></a>
+    </article>
+  {% endfor %}
+  </div>
+  <p class="category-style-note">TODOS LOS CONCEPTOS SON DEMOSTRACIONES FICTICIAS · DORÉ WEB STUDIO</p>
+</section>
+{% endblock %}
