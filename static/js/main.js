@@ -14,7 +14,7 @@ if(wheel){
  function draw(){wheel.style.setProperty('--wheel-angle',angle+'deg')}
  document.querySelector('#wheel-next')?.addEventListener('click',()=>{angle-=36;draw()});
  document.querySelector('#wheel-prev')?.addEventListener('click',()=>{angle+=36;draw()});
- wheel.addEventListener('pointerdown',e=>{dragged=false;drag={x:e.clientX,a:angle};activePointer=e.pointerId;try{wheel.setPointerCapture(e.pointerId)}catch(_){}});
+ wheel.addEventListener('pointerdown',e=>{dragged=false;drag={x:e.clientX,a:angle};activePointer=e.pointerId;try{(e.target.closest('a')||wheel).setPointerCapture(e.pointerId)}catch(_){}});
  wheel.addEventListener('pointermove',e=>{if(drag&&e.pointerId===activePointer){const dx=e.clientX-drag.x;if(Math.abs(dx)>7)dragged=true;if(dragged){angle=drag.a+dx*.55;draw()}}});
  const endDrag=()=>{drag=null;activePointer=null};
  wheel.addEventListener('pointerup',endDrag);wheel.addEventListener('pointercancel',endDrag);
@@ -26,8 +26,8 @@ if(wheel){
   transition.style.setProperty('--expand-origin',(rect.left+rect.width/2)+'px '+(rect.top+rect.height/2)+'px');
   transition.style.backgroundImage='url("'+(image?.currentSrc||image?.src||'')+'")';
   transition.classList.add('active');
-  window.setTimeout(()=>transition.classList.add('leaving'),680);
-  window.setTimeout(()=>{window.location.assign(card.href)},850);
+  window.setTimeout(()=>transition.classList.add('leaving'),760);
+  window.setTimeout(()=>{window.location.assign(card.href)},920);
  }));draw();
 }
 const color=document.querySelector('#config-color'),brand=document.querySelector('#config-brand'),category=document.querySelector('#config-category'),s=document.querySelector('#config-style');function preview(){const b=document.querySelector('#mock-brand'),st=document.querySelector('#mock-style'),ca=document.querySelector('#mock-category'),box=document.querySelector('.config-preview');if(b)b.textContent=brand.value||'Tu marca';if(st)st.textContent='DORÉ / '+s.value.toUpperCase();if(ca)ca.textContent=category.options[category.selectedIndex].text;if(box)box.style.setProperty('--accent',color.value)}[color,brand,category,s].forEach(x=>x?.addEventListener('input',preview));preview();document.querySelector('#copy-config')?.addEventListener('click',async()=>{const selected=[...document.querySelector('#config-sections').selectedOptions].map(o=>o.value),txt='Mi concepto DORÉ\nMarca: '+(brand.value||'Sin definir')+'\nCategoría: '+category.options[category.selectedIndex].text+'\nEstilo: '+s.value+'\nColor: '+color.value+'\nSecciones: '+selected.join(', ');try{await navigator.clipboard.writeText(txt);document.querySelector('#config-feedback').textContent='¡Resumen copiado! Pegalo en tu conversación con DORÉ.'}catch(e){document.querySelector('#config-feedback').textContent=txt}});})();
