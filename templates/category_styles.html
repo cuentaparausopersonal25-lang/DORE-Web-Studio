@@ -10,10 +10,10 @@
 <section class="section category-style-section">
   <div class="category-style-grid">
   {% for style in styles %}
-    <article class="category-style-card">
+    <article class="category-style-card style-card-{{ style|lower }}">
       <a class="category-style-visual style-visual-{{ style|lower }}" href="/demo/{{ category }}/{{ style|lower }}" aria-label="Ver {{ style }} para {{ category_name }}">
         <img src="{{ style_images[loop.index0] }}" alt="Inspiración {{ style }} para {{ category_name }}" loading="lazy">
-        <span class="category-style-shade"></span>
+        <span class="category-style-shade"></span><span class="category-style-signature">{{ style }}</span>
         <span class="category-style-number">{{ '%02d'|format(loop.index) }} / 10</span>
         <b>{{ style[0] }}.</b>
         <small>VER CONCEPTO ↗</small>
