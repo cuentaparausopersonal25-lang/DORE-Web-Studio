@@ -71,6 +71,8 @@ def catalog():
     if not concepts: concepts=[{"title":f"{style} · {name}","category":slug,"category_name":name,"style":style,"description":DESCRIPTIONS[style],"id":f"{slug}-{style.lower()}"} for name,slug in CATEGORIES for style in STYLES]
     else:
         for c in concepts: c["category_name"]=dict((s,n) for n,s in CATEGORIES).get(c["category"],c["category"])
+    for concept in concepts:
+        concept["image"]=DEMO_DATA.get(concept["category"],DEMO_DATA["restaurantes"])["hero"]
     return render_template("catalog.html",categories=CATEGORIES,styles=STYLES,concepts=concepts)
 @app.route("/servicios")
 def services(): return render_template("services.html")
