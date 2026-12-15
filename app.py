@@ -84,14 +84,18 @@ def configurator(): return render_template("configurator.html",categories=CATEGO
 def category_styles(category):
     category_map=dict((slug,name) for name,slug in CATEGORIES)
     if category not in category_map: abort(404)
-    return render_template("category_styles.html",category=category,category_name=category_map[category],styles=STYLES,style_descriptions=DESCRIPTIONS,style_images=WHEEL_IMAGES)
+    category_data=DEMO_DATA[category]
+    # Cada categoría usa exclusivamente sus propias fotografías.
+    own_images=[category_data["hero"]]+[item["image"] for item in category_data["features"]]
+    category_style_images=[own_images[i % len(own_images)] for i in range(len(STYLES))]
+    return render_template("category_styles.html",category=category,category_name=category_map[category],styles=STYLES,style_descriptions=DESCRIPTIONS,style_images=category_style_images)
 @app.route("/demo/<category>/<style>")
 def demo(category,style):
     if category not in [s for _,s in CATEGORIES] or style not in [s.lower() for s in STYLES]: abort(404)
     name=dict((s,n) for n,s in CATEGORIES)[category]
     style_name=next(s for s in STYLES if s.lower()==style)
-    demo_data=DEMO_DATA.get(category,DEMO_DATA["empresas"])
-    return render_template("demo.html",category=name,style=style_name,demo=demo_data)
+    demo_data=DEMO_DATA[category]
+    return render_template("demo.html",category=name,category_slug=category,style=style_name,style_description=DESCRIPTIONS[style_name],demo=demo_data)
 
 @app.route("/admin",methods=["GET","POST"])
 def admin_login():
