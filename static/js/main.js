@@ -30,4 +30,23 @@ if(wheel){
   window.setTimeout(()=>{window.location.assign(card.href)},920);
  }));draw();
 }
+
+// Apertura desde la tarjeta del estilo: conserva la categoría al regresar.
+const styleTransition=document.querySelector('#style-transition');
+document.querySelectorAll('.category-style-card a[href^="/demo/"]').forEach(link=>{
+ link.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!styleTransition||reducedMotion)return;
+  e.preventDefault();
+  const card=link.closest('.category-style-card');
+  const visual=card?.querySelector('.category-style-visual')||link;
+  const rect=visual.getBoundingClientRect();
+  const image=visual.querySelector('img');
+  styleTransition.classList.remove('leaving');
+  styleTransition.style.setProperty('--style-origin',(rect.left+rect.width/2)+'px '+(rect.top+rect.height/2)+'px');
+  styleTransition.style.backgroundImage='url("'+(image?.currentSrc||image?.src||'')+'")';
+  styleTransition.classList.add('active');
+  window.setTimeout(()=>styleTransition.classList.add('leaving'),680);
+  window.setTimeout(()=>window.location.assign(link.href),850);
+ });
+});
 const color=document.querySelector('#config-color'),brand=document.querySelector('#config-brand'),category=document.querySelector('#config-category'),s=document.querySelector('#config-style');function preview(){const b=document.querySelector('#mock-brand'),st=document.querySelector('#mock-style'),ca=document.querySelector('#mock-category'),box=document.querySelector('.config-preview');if(b)b.textContent=brand.value||'Tu marca';if(st)st.textContent='DORÉ / '+s.value.toUpperCase();if(ca)ca.textContent=category.options[category.selectedIndex].text;if(box)box.style.setProperty('--accent',color.value)}[color,brand,category,s].forEach(x=>x?.addEventListener('input',preview));preview();document.querySelector('#copy-config')?.addEventListener('click',async()=>{const selected=[...document.querySelector('#config-sections').selectedOptions].map(o=>o.value),txt='Mi concepto DORÉ\nMarca: '+(brand.value||'Sin definir')+'\nCategoría: '+category.options[category.selectedIndex].text+'\nEstilo: '+s.value+'\nColor: '+color.value+'\nSecciones: '+selected.join(', ');try{await navigator.clipboard.writeText(txt);document.querySelector('#config-feedback').textContent='¡Resumen copiado! Pegalo en tu conversación con DORÉ.'}catch(e){document.querySelector('#config-feedback').textContent=txt}});})();
