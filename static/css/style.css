@@ -184,3 +184,6 @@
  .wheel-home-stage .wheel-item{width:106px!important;transform:rotateY(calc(var(--i)*36deg)) translateZ(180px)!important;padding:8px!important}
  .wheel-home-stage .wheel-item b{font-size:11px!important;max-width:88px}
 }
+
+/* DORÉ — fotografías en las 100 tarjetas del catálogo general */
+.concept-preview{isolation:isolate}.concept-preview-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.48;filter:saturate(.82);transition:transform .65s,opacity .45s}.concept-card:hover .concept-preview-image{transform:scale(1.07);opacity:.68}.concept-preview:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(145deg,#08090d55,#08090de8)}.concept-preview>*:not(.concept-preview-image){z-index:1}.preview-window{background:#08090d30;backdrop-filter:blur(2px)}
