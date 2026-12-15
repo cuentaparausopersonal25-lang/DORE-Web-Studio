@@ -22,3 +22,29 @@
 @media(hover:hover) and (pointer:fine){.concept-grid:hover .concept-card:not(:hover){filter:saturate(.9)}.concept-card:hover{transform:translateY(-6px) scale(1.035)}}
 @media(hover:none){.concept-card:active{transform:scale(.99);border-color:var(--gold)}.wheel-item img{transition:transform .35s,filter .35s}}
 @media(prefers-reduced-motion:reduce){.concept-card,.concept-preview>*,.wheel-item,.wheel-item small,.wheel-transition{transition:none!important;scroll-behavior:auto!important}.concept-card.is-focused,.concept-card.is-near,.concept-card:hover{transform:none!important;box-shadow:none!important}}
+/* DORÉ — catálogo de 10 estilos */
+.style-catalog-section{padding:110px 8vw 105px;border-top:1px solid var(--line);background:linear-gradient(180deg,transparent,#d9ac5508,transparent)}
+.style-catalog-heading{display:grid;grid-template-columns:1.1fr .9fr;align-items:end;gap:7vw;margin-bottom:42px}
+.style-catalog-heading h2{font-size:clamp(38px,5vw,65px);line-height:1.05;font-weight:500;letter-spacing:-.045em;margin:20px 0 0}
+.style-catalog-heading>p{max-width:470px;color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 5px}
+.style-catalog-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.style-card{min-width:0;background:var(--panel);border:1px solid var(--line);padding:9px;transition:transform .4s cubic-bezier(.2,.75,.25,1),border-color .35s,box-shadow .4s}
+.style-card:hover,.style-card:focus-within{transform:translateY(-7px);border-color:var(--gold);box-shadow:0 22px 48px #0005}
+.style-card-visual{height:205px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#171923;color:#fff}
+.style-card-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.48) saturate(.78);transition:transform .65s,filter .5s}
+.style-card:hover .style-card-visual img{transform:scale(1.08);filter:brightness(.62) saturate(.95)}
+.style-visual-shade{position:absolute;inset:0;background:linear-gradient(155deg,#08090d22,#08090ddd)}
+.style-card-index{position:absolute;top:13px;left:13px;font-size:8px;letter-spacing:.2em;color:#fff}
+.style-card-monogram{position:relative;font:italic 76px 'Playfair Display',serif;color:#f1d18d;text-shadow:0 4px 35px #0008}
+.style-card-open{position:absolute;bottom:14px;left:14px;font-size:8px;letter-spacing:.16em;color:#fff}
+.style-card-info{display:flex;align-items:center;justify-content:space-between;padding:15px 5px 0}
+.style-card-info span{font-size:8px;letter-spacing:.18em;color:var(--gold)}
+.style-card-info h3{font:italic 25px 'Playfair Display',serif;margin:5px 0 0}
+.style-card-info>a{font-size:22px;color:var(--gold)}
+.style-card>p{font-size:10px;line-height:1.7;color:var(--muted);min-height:52px;margin:10px 5px 7px}
+.style-catalog-footer{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.style-catalog-footer>span{font-size:8px;letter-spacing:.17em;color:var(--muted)}
+@media(max-width:1100px){.style-catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.style-catalog-section{padding:78px 6vw}.style-catalog-heading{grid-template-columns:1fr;gap:14px}.style-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.style-card-visual{height:175px}.style-card-info h3{font-size:22px}.style-card>p{font-size:9px;min-height:70px}.style-catalog-footer{align-items:flex-start;flex-direction:column}}
+@media(max-width:420px){.style-catalog-grid{grid-template-columns:1fr}.style-card-visual{height:220px}.style-card>p{min-height:0}}
+@media(prefers-reduced-motion:reduce){.style-card,.style-card-visual img{transition:none!important}.style-card:hover{transform:none}}
