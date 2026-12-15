@@ -63,7 +63,7 @@ def admin_required(fn):
     return wrapper
 @app.route("/")
 def home():
-    return render_template("index.html",categories=CATEGORIES,wheel_styles=WHEEL_STYLES,wheel_images=WHEEL_IMAGES)
+    return render_template("index.html",categories=CATEGORIES,wheel_styles=WHEEL_STYLES,wheel_images=WHEEL_IMAGES,styles=STYLES,style_descriptions=DESCRIPTIONS,style_images=WHEEL_IMAGES)
 @app.route("/catalogo")
 def catalog():
     con=db(); rows=con.execute("SELECT * FROM concepts WHERE active=1 ORDER BY id DESC").fetchall(); con.close()
