@@ -1,0 +1,26 @@
+name: DORE validation
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-test-secret
+      ADMIN_PASSWORD: ci-test-password
+      DATABASE_PATH: ${{ runner.temp }}/dore-ci.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check Python syntax
+        run: python -m compileall -q app.py
+      - name: Run smoke tests
+        run: python -m unittest discover -s tests -v
