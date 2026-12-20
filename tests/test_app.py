@@ -26,7 +26,7 @@ class DoreSmokeTests(unittest.TestCase):
         return match.group(1).decode()
 
     def test_public_pages_and_seed_prices(self):
-        for path in ["/", "/catalogo", "/servicios", "/precios", "/condiciones", "/cotizador", "/contacto", "/health"]:
+        for path in ["/", "/catalogo", "/servicios", "/servicios/landing-pages", "/servicios/sitios-corporativos", "/precios", "/condiciones", "/cotizador", "/contacto", "/health"]:
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
         response = self.client.get("/precios")
