@@ -1,4 +1,6 @@
-import os, sqlite3, secrets, hmac
+import os, sqlite3, secrets, hmac, json
+from datetime import datetime, timezone
+from urllib.parse import quote as urlquote
 from pathlib import Path
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, abort, make_response
@@ -39,12 +41,21 @@ def db():
     Path(DB_PATH).parent.mkdir(parents=True,exist_ok=True)
     con=sqlite3.connect(DB_PATH); con.row_factory=sqlite3.Row
     con.execute("""CREATE TABLE IF NOT EXISTS concepts(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,style TEXT NOT NULL,description TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1)""")
+    con.execute("""CREATE TABLE IF NOT EXISTS category_prices(slug TEXT PRIMARY KEY,label TEXT NOT NULL,amount INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL)""")
+    con.execute("""CREATE TABLE IF NOT EXISTS price_history(id INTEGER PRIMARY KEY AUTOINCREMENT,category_slug TEXT NOT NULL,old_amount INTEGER NOT NULL,new_amount INTEGER NOT NULL,changed_at TEXT NOT NULL)""")
+    con.execute("""CREATE TABLE IF NOT EXISTS price_extras(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',amount INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL)""")
+    con.execute("""CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY,customer TEXT NOT NULL,category TEXT NOT NULL,style TEXT NOT NULL,base_amount INTEGER NOT NULL,extras_json TEXT NOT NULL,total INTEGER NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pendiente',created_at TEXT NOT NULL)""")
+    initial_prices={"restaurantes":65000,"tiendas":120000,"barberias":55000,"empresas":75000,"hoteles":95000,"clinicas":85000,"automotor":75000,"portfolios":55000,"gimnasios":65000,"catalogos":45000}
+    now=datetime.now(timezone.utc).isoformat()
+    for label,slug in CATEGORIES:
+        con.execute("INSERT OR IGNORE INTO category_prices(slug,label,amount,active,updated_at) VALUES(?,?,?,?,?)",(slug,label,initial_prices[slug],1,now))
     return con
 def csrf():
     if "csrf" not in session: session["csrf"]=secrets.token_urlsafe(24)
     return session["csrf"]
 @app.context_processor
-def inject(): return {"csrf_token":csrf,"brand_email":"maxpedvasc22@gmail.com","whatsapp":"https://wa.me/5493874833799"}
+def inject():
+    return {"csrf_token":csrf,"brand_email":"maxpedvasc22@gmail.com","whatsapp":"https://wa.me/5493874833799","ars":lambda value: "$"+format(int(value or 0),",").replace(",",".")}
 @app.before_request
 def protect_csrf():
     if request.method=="POST":
@@ -79,6 +90,78 @@ def catalog():
     return render_template("catalog.html",categories=CATEGORIES,styles=STYLES,concepts=concepts)
 @app.route("/servicios")
 def services(): return render_template("services.html")
+@app.route("/precios")
+def prices():
+    con=db()
+    rows=con.execute("SELECT * FROM category_prices WHERE active=1 ORDER BY rowid").fetchall()
+    con.close()
+    return render_template("prices.html",prices=rows)
+@app.route("/cotizador",methods=["GET","POST"])
+def quote_builder():
+    con=db()
+    categories=con.execute("SELECT * FROM category_prices WHERE active=1 ORDER BY rowid").fetchall()
+    extras=con.execute("SELECT * FROM price_extras WHERE active=1 ORDER BY label").fetchall()
+    if request.method=="POST":
+        category=request.form.get("category","")
+        selected=next((row for row in categories if row["slug"]==category),None)
+        if not selected:
+            con.close(); abort(400)
+        customer=request.form.get("customer","").strip()[:100]
+        style=request.form.get("style","").strip()[:40]
+        description=request.form.get("description","").strip()[:1500]
+        if not customer or not description:
+            con.close()
+            return render_template("quote_builder.html",categories=categories,extras=extras,error="Completá tu nombre y contanos qué necesitás."),400
+        requested_ids=set(request.form.getlist("extras"))
+        chosen=[dict(x) for x in extras if str(x["id"]) in requested_ids]
+        base=int(selected["amount"])
+        total=base+sum(int(x["amount"]) for x in chosen)
+        quote_id="DO-"+secrets.token_hex(4).upper()
+        created=datetime.now(timezone.utc).isoformat()
+        con.execute("INSERT INTO quotes(id,customer,category,style,base_amount,extras_json,total,description,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(quote_id,customer,category,style,base,json.dumps(chosen,ensure_ascii=False),total,description,"Pendiente",created))
+        con.commit(); con.close()
+        message=f"Hola DORÉ. Quiero consultar por un proyecto. Solicitud: {quote_id}. Nombre: {customer}. Categoría: {selected['label']}. Estilo: {style or 'A definir'}. Precio base: {ars(base)}. Adicionales: "+(", ".join(x["label"]+" ("+ars(x["amount"])+")" for x in chosen) if chosen else "Ninguno")+". Total estimado: "+ars(total)+". Descripción: "+description
+        return render_template("quote_result.html",quote_id=quote_id,customer=customer,category=selected["label"],style=style,base=base,extras=chosen,total=total,description=description,whatsapp_url="https://wa.me/5493874833799?text="+urlquote(message))
+    con.close()
+    return render_template("quote_builder.html",categories=categories,extras=extras,error=None)
+@app.route("/admin/precios",methods=["GET","POST"])
+@admin_required
+def admin_prices():
+    con=db()
+    if request.method=="POST":
+        action=request.form.get("action","")
+        now=datetime.now(timezone.utc).isoformat()
+        if action=="update_base":
+            slug=request.form.get("slug","")
+            try: amount=int(request.form.get("amount",""))
+            except ValueError: amount=-1
+            current=con.execute("SELECT amount FROM category_prices WHERE slug=?",(slug,)).fetchone()
+            if current and amount>=0:
+                if current["amount"]!=amount:
+                    con.execute("INSERT INTO price_history(category_slug,old_amount,new_amount,changed_at) VALUES(?,?,?,?)",(slug,current["amount"],amount,now))
+                con.execute("UPDATE category_prices SET amount=?,updated_at=? WHERE slug=?",(amount,now,slug))
+        elif action=="add_extra":
+            label=request.form.get("label","").strip()[:100]
+            description=request.form.get("description","").strip()[:300]
+            try: amount=int(request.form.get("amount",""))
+            except ValueError: amount=-1
+            if label and amount>=0:
+                con.execute("INSERT INTO price_extras(label,description,amount,updated_at) VALUES(?,?,?,?)",(label,description,amount,now))
+        elif action=="update_extra":
+            try: extra_id=int(request.form.get("id","")); amount=int(request.form.get("amount",""))
+            except ValueError: extra_id=-1; amount=-1
+            label=request.form.get("label","").strip()[:100]
+            description=request.form.get("description","").strip()[:300]
+            if extra_id>0 and amount>=0 and label:
+                con.execute("UPDATE price_extras SET label=?,description=?,amount=?,updated_at=? WHERE id=?",(label,description,amount,now,extra_id))
+        elif action=="toggle_extra":
+            con.execute("UPDATE price_extras SET active=1-active,updated_at=? WHERE id=?",(now,request.form.get("id","")))
+        con.commit()
+    prices=con.execute("SELECT * FROM category_prices ORDER BY rowid").fetchall()
+    extras=con.execute("SELECT * FROM price_extras ORDER BY id DESC").fetchall()
+    history=con.execute("SELECT h.*,p.label FROM price_history h JOIN category_prices p ON p.slug=h.category_slug ORDER BY h.id DESC LIMIT 30").fetchall()
+    con.close()
+    return render_template("admin_prices.html",prices=prices,extras=extras,history=history)
 @app.route("/contacto")
 def contact(): return render_template("contact.html")
 @app.route("/rueda-3d")
