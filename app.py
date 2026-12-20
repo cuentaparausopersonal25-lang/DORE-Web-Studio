@@ -50,7 +50,7 @@ def db():
     con.execute("""CREATE TABLE IF NOT EXISTS promotions(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,discount_type TEXT NOT NULL,amount INTEGER NOT NULL,starts_at TEXT NOT NULL,ends_at TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL)""")
     quote_columns={row["name"] for row in con.execute("PRAGMA table_info(quotes)").fetchall()}
     if "discount_amount" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN discount_amount INTEGER NOT NULL DEFAULT 0")
-    if "promotion_label" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN promotion_label TEXT NOT NULL DEFAULT '')
+    if "promotion_label" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN promotion_label TEXT NOT NULL DEFAULT ''")
     initial_prices={"restaurantes":65000,"tiendas":120000,"barberias":55000,"empresas":75000,"hoteles":95000,"clinicas":85000,"automotor":75000,"portfolios":55000,"gimnasios":65000,"catalogos":45000}
     now=datetime.now(timezone.utc).isoformat()
     for label,slug in CATEGORIES:
