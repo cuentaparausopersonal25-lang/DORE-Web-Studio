@@ -1,9 +1,10 @@
 import os, sqlite3, secrets, hmac, json
 from datetime import datetime, timezone
 from urllib.parse import quote as urlquote
+from io import BytesIO
 from pathlib import Path
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, session, abort, make_response
+from flask import Flask, render_template, request, redirect, url_for, session, abort, make_response, send_file
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
@@ -117,7 +118,7 @@ def quote_builder():
         chosen=[dict(x) for x in extras if str(x["id"]) in requested_ids]
         base=int(selected["amount"])
         total=base+sum(int(x["amount"]) for x in chosen)
-        quote_id="DO-"+secrets.token_hex(4).upper()
+        quote_id="DO-"+secrets.token_hex(12).upper()
         created=datetime.now(timezone.utc).isoformat()
         con.execute("INSERT INTO quotes(id,customer,category,style,base_amount,extras_json,total,description,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(quote_id,customer,category,style,base,json.dumps(chosen,ensure_ascii=False),total,description,"Pendiente",created))
         con.commit(); con.close()
@@ -125,6 +126,52 @@ def quote_builder():
         return render_template("quote_result.html",quote_id=quote_id,customer=customer,category=selected["label"],style=style,base=base,extras=chosen,total=total,description=description,whatsapp_url="https://wa.me/5493874833799?text="+urlquote(message))
     con.close()
     return render_template("quote_builder.html",categories=categories,extras=extras,error=None)
+@app.route("/presupuesto/<quote_id>/pdf")
+def quote_pdf(quote_id):
+    con=db()
+    row=con.execute("SELECT * FROM quotes WHERE id=?",(quote_id,)).fetchone()
+    con.close()
+    if not row: abort(404)
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.enums import TA_RIGHT
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    except ImportError:
+        return "El generador PDF todavía no está disponible. Contactá a DORÉ por WhatsApp.",503
+    buffer=BytesIO()
+    doc=SimpleDocTemplate(buffer,pagesize=A4,rightMargin=48,leftMargin=48,topMargin=48,bottomMargin=48)
+    styles=getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="DoreGold",parent=styles["Title"],textColor=colors.HexColor("#a77b32"),fontName="Helvetica-Bold",fontSize=23,spaceAfter=5))
+    styles.add(ParagraphStyle(name="DoreSmall",parent=styles["Normal"],fontSize=9,textColor=colors.HexColor("#666666"),leading=14))
+    story=[Paragraph("DORÉ WEB STUDIO",styles["DoreGold"]),Paragraph("TU IDEA, NUESTRO DISEÑO, TU FUTURO.",styles["DoreSmall"]),Spacer(1,28),Paragraph("Resumen de solicitud "+row["id"],styles["Heading1"]),Spacer(1,10)]
+    story.append(Paragraph("Cliente: "+row["customer"],styles["Normal"]))
+    story.append(Paragraph("Categoría: "+dict((slug,label) for label,slug in CATEGORIES).get(row["category"],row["category"]),styles["Normal"]))
+    story.append(Paragraph("Estilo: "+(row["style"] or "A definir"),styles["Normal"]))
+    story.append(Spacer(1,18))
+    items=[["Concepto","Importe ARS"],["Precio inicial",ars(row["base_amount"])]]
+    for item in json.loads(row["extras_json"]):
+        items.append([item["label"],ars(item["amount"])])
+    items.append(["TOTAL ESTIMADO",ars(row["total"])])
+    table=Table(items,colWidths=[330,130],hAlign="LEFT")
+    table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#171820")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.4,colors.HexColor("#ded8cd")),("ALIGN",(1,0),(1,-1),"RIGHT"),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),("BACKGROUND",(0,-1),(-1,-1),colors.HexColor("#f3ead8")),("TOPPADDING",(0,0),(-1,-1),9),("BOTTOMPADDING",(0,0),(-1,-1),9)]))
+    story.extend([table,Spacer(1,20),Paragraph("Descripción del proyecto",styles["Heading2"]),Paragraph(row["description"].replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\\n","<br/>"),styles["Normal"]),Spacer(1,20),Paragraph("Documento orientativo. No constituye una oferta contractual ni confirma disponibilidad. El alcance, las prestaciones, los plazos y el importe definitivo se acuerdan directamente con DORÉ.",styles["DoreSmall"])])
+    doc.build(story)
+    buffer.seek(0)
+    return send_file(buffer,mimetype="application/pdf",as_attachment=True,download_name="Dore-"+row["id"]+".pdf")
+@app.route("/admin/presupuestos",methods=["GET","POST"])
+@admin_required
+def admin_quotes():
+    con=db()
+    if request.method=="POST":
+        status=request.form.get("status","")
+        if status in ["Pendiente","En revisión","Enviado","Aceptado","Rechazado","Vencido"]:
+            con.execute("UPDATE quotes SET status=? WHERE id=?",(status,request.form.get("id","")))
+            con.commit()
+    rows=con.execute("SELECT * FROM quotes ORDER BY created_at DESC LIMIT 100").fetchall()
+    con.close()
+    return render_template("admin_quotes.html",quotes=rows)
 @app.route("/admin/precios",methods=["GET","POST"])
 @admin_required
 def admin_prices():
