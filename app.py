@@ -37,6 +37,7 @@ DEMO_DATA={
  "catalogos":{"brand":"Forma Objects","accent":"#b89b72","hero":"https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1500&q=90","image_alt":"Selección de productos cuidadosamente dispuestos","photo_caption":"COLECCIONES · DETALLES · PRODUCTOS","eyebrow":"CATÁLOGO DIGITAL · PRODUCTOS SELECCIONADOS","headline":"Todo lo que buscás.<br>En un solo <em>lugar.</em>","description":"Un catálogo visual y ordenado para descubrir productos, comparar detalles y consultar de manera directa.","cta":"Descubrir productos","proof":"CATÁLOGO VISUAL · CONSULTA DIRECTA","intro_kicker":"UNA SELECCIÓN CLARA","intro_title":"Encontrá lo que<br><em>estás buscando.</em>","intro_text":"Productos organizados por colecciones, fotografías protagonistas y datos esenciales para elegir con tranquilidad.","nav":["Colecciones","Detalles","Contacto"],"features":[{"kicker":"COLECCIONES","title":"Todo en su lugar","text":"Categorías claras para recorrer la selección de forma intuitiva.","image":"https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=85"},{"kicker":"DETALLES","title":"Información útil","text":"Características y fotografías que ayudan a conocer cada producto.","image":"https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=900&q=85"},{"kicker":"CONSULTAS","title":"Una compra más simple","text":"Un canal directo para consultar disponibilidad y recibir asesoramiento.","image":"https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85"}],"quote":"Una buena elección<br>empieza por <em>descubrir.</em>","contact_title":"Consultá por tu selección.","contact_text":"Escribinos para conocer disponibilidad y detalles."}
 }
 DB_PATH=os.environ.get("DATABASE_PATH","/var/data/dore.sqlite" if os.path.isdir("/var/data") else "instance/dore.sqlite")
+def ars(value): return "$"+format(int(value or 0),",").replace(",",".")
 def db():
     Path(DB_PATH).parent.mkdir(parents=True,exist_ok=True)
     con=sqlite3.connect(DB_PATH); con.row_factory=sqlite3.Row
@@ -55,7 +56,7 @@ def csrf():
     return session["csrf"]
 @app.context_processor
 def inject():
-    return {"csrf_token":csrf,"brand_email":"maxpedvasc22@gmail.com","whatsapp":"https://wa.me/5493874833799","ars":lambda value: "$"+format(int(value or 0),",").replace(",",".")}
+    return {"csrf_token":csrf,"brand_email":"maxpedvasc22@gmail.com","whatsapp":"https://wa.me/5493874833799","ars":ars}
 @app.before_request
 def protect_csrf():
     if request.method=="POST":
