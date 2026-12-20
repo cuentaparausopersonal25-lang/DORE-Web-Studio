@@ -96,6 +96,8 @@ def catalog():
     return render_template("catalog.html",categories=CATEGORIES,styles=STYLES,concepts=concepts)
 @app.route("/servicios")
 def services(): return render_template("services.html")
+@app.route("/condiciones")
+def conditions(): return render_template("conditions.html")
 @app.route("/precios")
 def prices():
     con=db()
@@ -295,7 +297,7 @@ def health(): return {"status":"ok","service":"dore-web-studio"}
 def robots(): return "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: "+request.url_root.rstrip("/")+"/sitemap.xml\n",200,{"Content-Type":"text/plain"}
 @app.get("/sitemap.xml")
 def sitemap():
-    urls=["","catalogo","servicios","contacto","rueda-3d","personalizador"]
+    urls=["","catalogo","servicios","precios","condiciones","cotizador","contacto","rueda-3d","personalizador"]
     xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f"<url><loc>{request.url_root.rstrip('/')}/{u}</loc></url>" for u in urls)+"</urlset>"
     return make_response(xml,200,{"Content-Type":"application/xml"})
 @app.errorhandler(404)
