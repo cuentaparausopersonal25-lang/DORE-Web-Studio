@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, hmac, json
+import os, sqlite3, secrets, hmac, json, re
 from datetime import datetime, timezone
 from urllib.parse import quote as urlquote
 from io import BytesIO
@@ -50,6 +50,7 @@ def db():
     con.execute("""CREATE TABLE IF NOT EXISTS price_extras(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',amount INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL)""")
     con.execute("""CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY,customer TEXT NOT NULL,category TEXT NOT NULL,style TEXT NOT NULL,base_amount INTEGER NOT NULL,extras_json TEXT NOT NULL,total INTEGER NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pendiente',created_at TEXT NOT NULL,discount_amount INTEGER NOT NULL DEFAULT 0,promotion_label TEXT NOT NULL DEFAULT '')""")
     con.execute("""CREATE TABLE IF NOT EXISTS promotions(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,discount_type TEXT NOT NULL,amount INTEGER NOT NULL,starts_at TEXT NOT NULL,ends_at TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL)""")
+    con.execute("""CREATE TABLE IF NOT EXISTS inquiries(id TEXT PRIMARY KEY,name TEXT NOT NULL,business TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL,project_type TEXT NOT NULL,description TEXT NOT NULL,budget TEXT NOT NULL,references TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Nueva',created_at TEXT NOT NULL)""")
     quote_columns={row["name"] for row in con.execute("PRAGMA table_info(quotes)").fetchall()}
     if "discount_amount" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN discount_amount INTEGER NOT NULL DEFAULT 0")
     if "promotion_label" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN promotion_label TEXT NOT NULL DEFAULT ''")
@@ -246,8 +247,39 @@ def admin_prices():
     promotions=con.execute("SELECT * FROM promotions ORDER BY id DESC").fetchall()
     con.close()
     return render_template("admin_prices.html",prices=prices,extras=extras,history=history,promotions=promotions)
-@app.route("/contacto")
-def contact(): return render_template("contact.html")
+@app.route("/contacto",methods=["GET","POST"])
+def contact():
+    error=None
+    if request.method=="POST":
+        name=request.form.get("name","").strip()[:100]
+        business=request.form.get("business","").strip()[:100]
+        phone=request.form.get("phone","").strip()[:40]
+        email=request.form.get("email","").strip()[:120]
+        project_type=request.form.get("project_type","").strip()[:80]
+        description=request.form.get("description","").strip()[:2000]
+        budget=request.form.get("budget","").strip()[:80]
+        references=request.form.get("references","").strip()[:500]
+        if not name or not description or (email and not re.match(r"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",email)):
+            error="Revisá tu nombre, descripción y dirección de email."
+        else:
+            inquiry_id="IN-"+secrets.token_hex(8).upper()
+            con=db()
+            con.execute("INSERT INTO inquiries(id,name,business,phone,email,project_type,description,budget,references,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(inquiry_id,name,business,phone,email,project_type,description,budget,references,datetime.now(timezone.utc).isoformat()))
+            con.commit(); con.close()
+            return render_template("thank_you.html",inquiry_id=inquiry_id,name=name)
+    return render_template("contact.html",error=error)
+@app.route("/admin/consultas",methods=["GET","POST"])
+@admin_required
+def admin_inquiries():
+    con=db()
+    if request.method=="POST":
+        status=request.form.get("status","")
+        if status in ["Nueva","En revisión","Respondida","Convertida","Cerrada"]:
+            con.execute("UPDATE inquiries SET status=? WHERE id=?",(status,request.form.get("id","")))
+            con.commit()
+    rows=con.execute("SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 100").fetchall()
+    con.close()
+    return render_template("admin_inquiries.html",inquiries=rows)
 @app.route("/rueda-3d")
 def wheel(): return render_template("wheel.html",categories=CATEGORIES,wheel_styles=WHEEL_STYLES,wheel_images=WHEEL_IMAGES)
 @app.route("/personalizador")
