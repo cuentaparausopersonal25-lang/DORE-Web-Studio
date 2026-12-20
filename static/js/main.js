@@ -49,4 +49,16 @@ document.querySelectorAll('.category-style-card a[href^="/demo/"]').forEach(link
   window.setTimeout(()=>window.location.assign(link.href),850);
  });
 });
-const color=document.querySelector('#config-color'),brand=document.querySelector('#config-brand'),category=document.querySelector('#config-category'),s=document.querySelector('#config-style');function preview(){const b=document.querySelector('#mock-brand'),st=document.querySelector('#mock-style'),ca=document.querySelector('#mock-category'),box=document.querySelector('.config-preview');if(b)b.textContent=brand.value||'Tu marca';if(st)st.textContent='DORÉ / '+s.value.toUpperCase();if(ca)ca.textContent=category.options[category.selectedIndex].text;if(box)box.style.setProperty('--accent',color.value)}[color,brand,category,s].forEach(x=>x?.addEventListener('input',preview));preview();document.querySelector('#copy-config')?.addEventListener('click',async()=>{const selected=[...document.querySelector('#config-sections').selectedOptions].map(o=>o.value),txt='Mi concepto DORÉ\nMarca: '+(brand.value||'Sin definir')+'\nCategoría: '+category.options[category.selectedIndex].text+'\nEstilo: '+s.value+'\nColor: '+color.value+'\nSecciones: '+selected.join(', ');try{await navigator.clipboard.writeText(txt);document.querySelector('#config-feedback').textContent='¡Resumen copiado! Pegalo en tu conversación con DORÉ.'}catch(e){document.querySelector('#config-feedback').textContent=txt}});})();
+const color=document.querySelector('#config-color'),brand=document.querySelector('#config-brand'),category=document.querySelector('#config-category'),s=document.querySelector('#config-style');function preview(){const b=document.querySelector('#mock-brand'),st=document.querySelector('#mock-style'),ca=document.querySelector('#mock-category'),box=document.querySelector('.config-preview');if(b)b.textContent=brand.value||'Tu marca';if(st)st.textContent='DORÉ / '+s.value.toUpperCase();if(ca)ca.textContent=category.options[category.selectedIndex].text;if(box)box.style.setProperty('--accent',color.value)}[color,brand,category,s].forEach(x=>x?.addEventListener('input',preview));preview();document.querySelector('#copy-config')?.addEventListener('click',async()=>{const selected=[...document.querySelector('#config-sections').selectedOptions].map(o=>o.value),txt='Mi concepto DORÉ\nMarca: '+(brand.value||'Sin definir')+'\nCategoría: '+category.options[category.selectedIndex].text+'\nEstilo: '+s.value+'\nColor: '+color.value+'\nSecciones: '+selected.join(', ');try{await navigator.clipboard.writeText(txt);document.querySelector('#config-feedback').textContent='¡Resumen copiado! Pegalo en tu conversación con DORÉ.'}catch(e){document.querySelector('#config-feedback').textContent=txt}});
+document.querySelector('#quote-config')?.addEventListener('click',()=>{
+ const params=new URLSearchParams();
+ if(category?.value)params.set('categoria',category.value);
+ if(s?.value)params.set('estilo',s.value);
+ const brandName=brand?.value?.trim();
+ const colorValue=color?.value;
+ const selectedSections=[...(document.querySelector('#config-sections')?.selectedOptions||[])].map(o=>o.value);
+ const brief=['Marca: '+(brandName||'A definir'),'Color principal: '+(colorValue||'A definir'),'Secciones: '+(selectedSections.join(', ')||'A definir')].join('\n');
+ params.set('brief',brief);
+ window.location.assign('/cotizador?'+params.toString());
+});
+})();
