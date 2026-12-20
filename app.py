@@ -46,7 +46,11 @@ def db():
     con.execute("""CREATE TABLE IF NOT EXISTS category_prices(slug TEXT PRIMARY KEY,label TEXT NOT NULL,amount INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL)""")
     con.execute("""CREATE TABLE IF NOT EXISTS price_history(id INTEGER PRIMARY KEY AUTOINCREMENT,category_slug TEXT NOT NULL,old_amount INTEGER NOT NULL,new_amount INTEGER NOT NULL,changed_at TEXT NOT NULL)""")
     con.execute("""CREATE TABLE IF NOT EXISTS price_extras(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',amount INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL)""")
-    con.execute("""CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY,customer TEXT NOT NULL,category TEXT NOT NULL,style TEXT NOT NULL,base_amount INTEGER NOT NULL,extras_json TEXT NOT NULL,total INTEGER NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pendiente',created_at TEXT NOT NULL)""")
+    con.execute("""CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY,customer TEXT NOT NULL,category TEXT NOT NULL,style TEXT NOT NULL,base_amount INTEGER NOT NULL,extras_json TEXT NOT NULL,total INTEGER NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pendiente',created_at TEXT NOT NULL,discount_amount INTEGER NOT NULL DEFAULT 0,promotion_label TEXT NOT NULL DEFAULT '')""")
+    con.execute("""CREATE TABLE IF NOT EXISTS promotions(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,discount_type TEXT NOT NULL,amount INTEGER NOT NULL,starts_at TEXT NOT NULL,ends_at TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL)""")
+    quote_columns={row["name"] for row in con.execute("PRAGMA table_info(quotes)").fetchall()}
+    if "discount_amount" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN discount_amount INTEGER NOT NULL DEFAULT 0")
+    if "promotion_label" not in quote_columns: con.execute("ALTER TABLE quotes ADD COLUMN promotion_label TEXT NOT NULL DEFAULT '')
     initial_prices={"restaurantes":65000,"tiendas":120000,"barberias":55000,"empresas":75000,"hoteles":95000,"clinicas":85000,"automotor":75000,"portfolios":55000,"gimnasios":65000,"catalogos":45000}
     now=datetime.now(timezone.utc).isoformat()
     for label,slug in CATEGORIES:
@@ -117,13 +121,21 @@ def quote_builder():
         requested_ids=set(request.form.getlist("extras"))
         chosen=[dict(x) for x in extras if str(x["id"]) in requested_ids]
         base=int(selected["amount"])
-        total=base+sum(int(x["amount"]) for x in chosen)
+        subtotal=base+sum(int(x["amount"]) for x in chosen)
+        now_dt=datetime.now(timezone.utc)
+        promo=con.execute("SELECT * FROM promotions WHERE active=1 AND starts_at<=? AND ends_at>=? ORDER BY id DESC LIMIT 1",(now_dt.date().isoformat(),now_dt.date().isoformat())).fetchone()
+        discount=0
+        promo_label=""
+        if promo:
+            promo_label=promo["label"]
+            discount=min(subtotal,int(subtotal*promo["amount"]/100)) if promo["discount_type"]=="percent" else min(subtotal,int(promo["amount"]))
+        total=subtotal-discount
         quote_id="DO-"+secrets.token_hex(12).upper()
-        created=datetime.now(timezone.utc).isoformat()
-        con.execute("INSERT INTO quotes(id,customer,category,style,base_amount,extras_json,total,description,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(quote_id,customer,category,style,base,json.dumps(chosen,ensure_ascii=False),total,description,"Pendiente",created))
+        created=now_dt.isoformat()
+        con.execute("INSERT INTO quotes(id,customer,category,style,base_amount,extras_json,total,description,status,created_at,discount_amount,promotion_label) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(quote_id,customer,category,style,base,json.dumps(chosen,ensure_ascii=False),total,description,"Pendiente",created,discount,promo_label))
         con.commit(); con.close()
-        message=f"Hola DORÉ. Quiero consultar por un proyecto. Solicitud: {quote_id}. Nombre: {customer}. Categoría: {selected['label']}. Estilo: {style or 'A definir'}. Precio base: {ars(base)}. Adicionales: "+(", ".join(x["label"]+" ("+ars(x["amount"])+")" for x in chosen) if chosen else "Ninguno")+". Total estimado: "+ars(total)+". Descripción: "+description
-        return render_template("quote_result.html",quote_id=quote_id,customer=customer,category=selected["label"],style=style,base=base,extras=chosen,total=total,description=description,whatsapp_url="https://wa.me/5493874833799?text="+urlquote(message))
+        message=f"Hola DORÉ. Quiero consultar por un proyecto. Solicitud: {quote_id}. Nombre: {customer}. Categoría: {selected['label']}. Estilo: {style or 'A definir'}. Precio base: {ars(base)}. Adicionales: "+(", ".join(x["label"]+" ("+ars(x["amount"])+")" for x in chosen) if chosen else "Ninguno")+". Promoción: "+(promo_label or "Sin promoción")+". Descuento: "+ars(discount)+". Total estimado: "+ars(total)+". Descripción: "+description
+        return render_template("quote_result.html",quote_id=quote_id,customer=customer,category=selected["label"],style=style,base=base,extras=chosen,subtotal=subtotal,discount=discount,promotion_label=promo_label,total=total,description=description,whatsapp_url="https://wa.me/5493874833799?text="+urlquote(message))
     con.close()
     return render_template("quote_builder.html",categories=categories,extras=extras,error=None)
 @app.route("/presupuesto/<quote_id>/pdf")
@@ -204,12 +216,24 @@ def admin_prices():
                 con.execute("UPDATE price_extras SET label=?,description=?,amount=?,updated_at=? WHERE id=?",(label,description,amount,now,extra_id))
         elif action=="toggle_extra":
             con.execute("UPDATE price_extras SET active=1-active,updated_at=? WHERE id=?",(now,request.form.get("id","")))
+        elif action=="add_promotion":
+            label=request.form.get("label","").strip()[:100]
+            kind=request.form.get("discount_type","")
+            try: amount=int(request.form.get("amount",""))
+            except ValueError: amount=-1
+            starts=request.form.get("starts_at",""); ends=request.form.get("ends_at","")
+            valid_amount=(1<=amount<=100) if kind=="percent" else (amount>=0 if kind=="fixed" else False)
+            if label and valid_amount and starts and ends and starts<=ends:
+                con.execute("INSERT INTO promotions(label,discount_type,amount,starts_at,ends_at,created_at) VALUES(?,?,?,?,?,?)",(label,kind,amount,starts,ends,now))
+        elif action=="toggle_promotion":
+            con.execute("UPDATE promotions SET active=1-active WHERE id=?",(request.form.get("id",""),))
         con.commit()
     prices=con.execute("SELECT * FROM category_prices ORDER BY rowid").fetchall()
     extras=con.execute("SELECT * FROM price_extras ORDER BY id DESC").fetchall()
     history=con.execute("SELECT h.*,p.label FROM price_history h JOIN category_prices p ON p.slug=h.category_slug ORDER BY h.id DESC LIMIT 30").fetchall()
+    promotions=con.execute("SELECT * FROM promotions ORDER BY id DESC").fetchall()
     con.close()
-    return render_template("admin_prices.html",prices=prices,extras=extras,history=history)
+    return render_template("admin_prices.html",prices=prices,extras=extras,history=history,promotions=promotions)
 @app.route("/contacto")
 def contact(): return render_template("contact.html")
 @app.route("/rueda-3d")
