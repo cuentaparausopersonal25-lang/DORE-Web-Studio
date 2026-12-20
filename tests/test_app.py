@@ -51,6 +51,18 @@ class DoreSmokeTests(unittest.TestCase):
         self.assertEqual(pdf.mimetype, "application/pdf")
         self.assertTrue(pdf.data.startswith(b"%PDF"))
 
+    def test_contact_form_stores_inquiry(self):
+        token = self.csrf("/contacto")
+        response = self.client.post("/contacto", data={
+            "csrf_token": token,
+            "name": "Persona de prueba",
+            "email": "prueba@example.com",
+            "project_type": "Landing page",
+            "description": "Consulta de prueba"
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"IN-", response.data)
+
     def test_admin_pricing_and_quotes_are_protected(self):
         self.assertIn(self.client.get("/admin/precios").status_code, (302, 303))
         token = self.csrf("/admin")
