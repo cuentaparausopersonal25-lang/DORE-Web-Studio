@@ -195,7 +195,9 @@ def admin_prices():
     if request.method=="POST":
         action=request.form.get("action","")
         now=datetime.now(timezone.utc).isoformat()
-        if action=="update_base":
+        if action=="toggle_category":
+            con.execute("UPDATE category_prices SET active=1-active,updated_at=? WHERE slug=?",(now,request.form.get("slug","")))
+        elif action=="update_base":
             slug=request.form.get("slug","")
             try: amount=int(request.form.get("amount",""))
             except ValueError: amount=-1
