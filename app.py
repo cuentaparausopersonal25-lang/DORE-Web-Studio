@@ -2,6 +2,7 @@ import os, sqlite3, secrets, hmac, json
 from datetime import datetime, timezone
 from urllib.parse import quote as urlquote
 from io import BytesIO
+from html import escape
 from pathlib import Path
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, abort, make_response, send_file
@@ -116,6 +117,7 @@ def quote_builder():
             con.close(); abort(400)
         customer=request.form.get("customer","").strip()[:100]
         style=request.form.get("style","").strip()[:40]
+        if style not in STYLES: style=""
         description=request.form.get("description","").strip()[:1500]
         if not customer or not description:
             con.close()
@@ -160,9 +162,9 @@ def quote_pdf(quote_id):
     styles.add(ParagraphStyle(name="DoreGold",parent=styles["Title"],textColor=colors.HexColor("#a77b32"),fontName="Helvetica-Bold",fontSize=23,spaceAfter=5))
     styles.add(ParagraphStyle(name="DoreSmall",parent=styles["Normal"],fontSize=9,textColor=colors.HexColor("#666666"),leading=14))
     story=[Paragraph("DORÉ WEB STUDIO",styles["DoreGold"]),Paragraph("TU IDEA, NUESTRO DISEÑO, TU FUTURO.",styles["DoreSmall"]),Spacer(1,28),Paragraph("Resumen de solicitud "+row["id"],styles["Heading1"]),Spacer(1,10)]
-    story.append(Paragraph("Cliente: "+row["customer"],styles["Normal"]))
+    story.append(Paragraph("Cliente: "+escape(row["customer"]),styles["Normal"]))
     story.append(Paragraph("Categoría: "+dict((slug,label) for label,slug in CATEGORIES).get(row["category"],row["category"]),styles["Normal"]))
-    story.append(Paragraph("Estilo: "+(row["style"] or "A definir"),styles["Normal"]))
+    story.append(Paragraph("Estilo: "+escape(row["style"] or "A definir"),styles["Normal"]))
     story.append(Spacer(1,18))
     items=[["Concepto","Importe ARS"],["Precio inicial",ars(row["base_amount"])]]
     for item in json.loads(row["extras_json"]):
@@ -170,7 +172,7 @@ def quote_pdf(quote_id):
     items.append(["TOTAL ESTIMADO",ars(row["total"])])
     table=Table(items,colWidths=[330,130],hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#171820")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.4,colors.HexColor("#ded8cd")),("ALIGN",(1,0),(1,-1),"RIGHT"),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTNAME",(0,-1),(-1,-1),"Helvetica-Bold"),("BACKGROUND",(0,-1),(-1,-1),colors.HexColor("#f3ead8")),("TOPPADDING",(0,0),(-1,-1),9),("BOTTOMPADDING",(0,0),(-1,-1),9)]))
-    story.extend([table,Spacer(1,20),Paragraph("Descripción del proyecto",styles["Heading2"]),Paragraph(row["description"].replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\\n","<br/>"),styles["Normal"]),Spacer(1,20),Paragraph("Documento orientativo. No constituye una oferta contractual ni confirma disponibilidad. El alcance, las prestaciones, los plazos y el importe definitivo se acuerdan directamente con DORÉ.",styles["DoreSmall"])])
+    story.extend([table,Spacer(1,20),Paragraph("Descripción del proyecto",styles["Heading2"]),Paragraph(escape(row["description"]).replace("\\n","<br/>"),styles["Normal"]),Spacer(1,20),Paragraph("Documento orientativo. No constituye una oferta contractual ni confirma disponibilidad. El alcance, las prestaciones, los plazos y el importe definitivo se acuerdan directamente con DORÉ.",styles["DoreSmall"])])
     doc.build(story)
     buffer.seek(0)
     return send_file(buffer,mimetype="application/pdf",as_attachment=True,download_name="Dore-"+row["id"]+".pdf")
